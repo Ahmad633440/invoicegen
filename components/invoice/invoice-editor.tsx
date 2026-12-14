@@ -350,7 +350,7 @@ const InvoicePage = ({ initialData }: Props) => {
               </Button>
             </div>
             <div className="mt-6 overflow-hidden rounded-3xl border border-[color:var(--border)] bg-[color:var(--card)]">
-              <div className="grid grid-cols-[3fr_1fr_1fr_1fr_auto] gap-4 border-b border-[color:var(--border)] px-4 py-3 text-sm font-medium uppercase tracking-[0.12em] text-[color:var(--muted-foreground)]">
+              <div className="hidden grid-cols-[3fr_1fr_1fr_1fr_auto] gap-4 border-b border-[color:var(--border)] px-4 py-3 text-sm font-medium uppercase tracking-[0.12em] text-[color:var(--muted-foreground)] sm:grid">
                 <div>Item</div>
                 <div>Quantity</div>
                 <div>Rate</div>
@@ -359,24 +359,36 @@ const InvoicePage = ({ initialData }: Props) => {
               </div>
               <div className="space-y-3 p-4">
                 {lineItems.map((item, index) => (
-                  <div key={item.id} className="grid grid-cols-[3fr_1fr_1fr_1fr_auto] items-center gap-4 rounded-3xl  bg-[color:var(--card)] p-4 shadow-sm">
-                    <div>
+                  <div key={item.id} className="grid min-w-0 grid-cols-2 items-end gap-3 rounded-3xl bg-[color:var(--card)] p-3 shadow-sm sm:grid-cols-[3fr_1fr_1fr_1fr_auto] sm:gap-4 sm:p-4">
+                    <div className="col-span-2 min-w-0 sm:col-span-1">
+                      <Label htmlFor={`description-${item.id}`} className="mb-1 block text-xs text-[color:var(--muted-foreground)] sm:hidden">
+                        Item
+                      </Label>
                       <Input
+                        id={`description-${item.id}`}
                         value={item.description}
                         onChange={event => updateLineItem(item.id, { description: event.target.value })}
                         placeholder={`Description ${index + 1}`}
                       />
                     </div>
-                    <div>
+                    <div className="min-w-0">
+                      <Label htmlFor={`quantity-${item.id}`} className="mb-1 block text-xs text-[color:var(--muted-foreground)] sm:hidden">
+                        Quantity
+                      </Label>
                       <Input
+                        id={`quantity-${item.id}`}
                         type="number"
                         min={1}
                         value={item.quantity}
                         onChange={event => updateLineItem(item.id, { quantity: Number(event.target.value) || 1 })}
                       />
                     </div>
-                    <div>
+                    <div className="min-w-0">
+                      <Label htmlFor={`rate-${item.id}`} className="mb-1 block text-xs text-[color:var(--muted-foreground)] sm:hidden">
+                        Rate
+                      </Label>
                       <Input
+                        id={`rate-${item.id}`}
                         type="number"
                         min={0}
                         step={0.01}
@@ -384,10 +396,17 @@ const InvoicePage = ({ initialData }: Props) => {
                         onChange={event => updateLineItem(item.id, { rate: Number(event.target.value) || 0 })}
                       />
                     </div>
-                    <div>
-                      <Input value={(item.quantity * item.rate).toFixed(2)} readOnly />
+                    <div className="col-span-2 min-w-0 sm:col-span-1">
+                      <Label htmlFor={`amount-${item.id}`} className="mb-1 block text-xs text-[color:var(--muted-foreground)] sm:hidden">
+                        Amount (PKR)
+                      </Label>
+                      <Input
+                        id={`amount-${item.id}`}
+                        value={(item.quantity * item.rate).toFixed(2)}
+                        readOnly
+                      />
                     </div>
-                    <div>
+                    <div className="col-span-2 flex justify-end sm:col-span-1 sm:block">
                       {lineItems.length > 1 ? (
                         <Button type="button" variant="destructive" onClick={() => removeLineItem(item.id)}>
                           ×

@@ -329,12 +329,10 @@ export function InvoicePDF({ data }: { data: InvoiceData }) {
                 <Text style={styles.summaryValue}>{money(currency, data.shipping)}</Text>
               </View>
             ) : null}
-            {data.advance ? (
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Advance Paid</Text>
-                <Text style={styles.summaryValue}>-{money(currency, data.advance)}</Text>
-              </View>
-            ) : null}
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Advance Paid</Text>
+              <Text style={styles.summaryValue}>-{money(currency, data.advance || 0)}</Text>
+            </View>
 
             <View style={styles.summaryDivider} />
 

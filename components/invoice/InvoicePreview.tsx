@@ -253,12 +253,10 @@ export default function InvoicePreview({ open, onClose, data, saveNotice }: Prop
                 <span className="break-all text-right">{data.currency || 'PKR'} {data.shipping.toFixed(2)}</span>
               </div>
             ) : null}
-            {data.advance ? (
-              <div className="flex min-w-0 justify-between gap-2">
-                <span className="text-slate-500">Advance paid</span>
-                <span className="break-all text-right">-{data.currency || 'PKR'} {data.advance.toFixed(2)}</span>
-              </div>
-            ) : null}
+            <div className="flex min-w-0 justify-between gap-2">
+              <span className="text-slate-500">Advance paid</span>
+              <span className="break-all text-right">-{data.currency || 'PKR'} {(data.advance || 0).toFixed(2)}</span>
+            </div>
             <div className="flex min-w-0 justify-between gap-2 border-t border-slate-300 pt-2 font-semibold">
               <span>Balance due</span>
               <span className="break-all text-right">{data.currency || 'PKR'} {data.balanceDue.toFixed(2)}</span>
