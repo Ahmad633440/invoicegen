@@ -1,10 +1,32 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { FileText } from "lucide-react"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { useState } from "react"
+import { authClient } from "@/lib/auth/client"
 
 export function Navbar() {
+  const router = useRouter()
+  const { data: session, isPending } = authClient.useSession()
+  const [signOutError, setSignOutError] = useState<string | null>(null)
+  const isLoggedIn = Boolean(session?.user)
+
+  async function handleSignOut() {
+    setSignOutError(null)
+    try {
+      const { error } = await authClient.signOut()
+      if (error) {
+        setSignOutError(error.message || "Unable to sign out. Try again.")
+        return
+      }
+      router.replace("/")
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : "Unable to sign out. Try again.")
+    }
+  }
+
   return (
     <header className="sticky top-0 z-50 border-b border-[color:var(--border)] bg-[color:var(--background)]/95 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 sm:px-8">
@@ -21,22 +43,64 @@ export function Navbar() {
         <div className="flex items-center gap-3">
           <ThemeToggle />
           <nav className="hidden items-center gap-8 md:flex">
-            <Link href="/signin" className="text-sm font-medium text-[color:var(--foreground)] transition hover:text-[color:var(--primary)]">
-              Sign in
-            </Link>
-            <Link
-              href="/signup"
-              className="rounded-full border border-[color:var(--border)] bg-[color:var(--card)] px-4 py-2 text-sm font-medium text-[color:var(--foreground)] shadow-sm transition hover:bg-[color:var(--secondary)]"
-            >
-              Get started
-            </Link>
+            {!isPending && !isLoggedIn ? (
+              <>
+                <Link href="/signin" className="text-sm font-medium text-[color:var(--foreground)] transition hover:text-[color:var(--primary)]">
+                  Sign in
+                </Link>
+                <Link
+                  href="/signup"
+                  className="rounded-full border border-[color:var(--border)] bg-[color:var(--card)] px-4 py-2 text-sm font-medium text-[color:var(--foreground)] shadow-sm transition hover:bg-[color:var(--secondary)]"
+                >
+                  Get started
+                </Link>
+              </>
+            ) : null}
+            {!isPending && isLoggedIn ? (
+              <>
+                <Link
+                  href="/invoices"
+                  className="text-sm font-medium text-[color:var(--foreground)] transition hover:text-[color:var(--primary)]"
+                >
+                  Invoices
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="text-sm font-medium text-[color:var(--foreground)] transition hover:text-[color:var(--primary)]"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : null}
           </nav>
           <div className="flex items-center gap-2 md:hidden">
-            <Link href="/signin" className="text-sm font-medium text-[color:var(--foreground)] hover:text-[color:var(--primary)]">
-              Login
-            </Link>
+            {!isPending && !isLoggedIn ? (
+              <Link href="/signin" className="text-sm font-medium text-[color:var(--foreground)] hover:text-[color:var(--primary)]">
+                Login
+              </Link>
+            ) : null}
+            {!isPending && isLoggedIn ? (
+              <>
+                <Link href="/invoices" className="text-sm font-medium text-[color:var(--foreground)] hover:text-[color:var(--primary)]">
+                  Invoices
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="text-sm font-medium text-[color:var(--foreground)] hover:text-[color:var(--primary)]"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : null}
           </div>
         </div>
+        {signOutError ? (
+          <p role="alert" className="mx-auto max-w-7xl px-6 pb-3 text-sm text-rose-600 sm:px-8">
+            {signOutError}
+          </p>
+        ) : null}
       </div>
     </header>
   )

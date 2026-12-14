@@ -23,7 +23,7 @@ export default function LoginPage() {
     const password = form.get('password') as string;
 
     try {
-      const { error } = await authClient.signIn.email({ email, password });
+      const { error } = await authClient.signIn.email({ email, password, rememberMe: true });
       if (error) {
         setError(error.message || 'Failed to sign in. Try again');
         return;
