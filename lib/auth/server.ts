@@ -6,6 +6,6 @@ export const auth = createNeonAuth({
     secret: process.env.NEON_AUTH_COOKIE_SECRET!,
     // sessionDataTtl: 300, // optional session_data cache TTL in seconds (default: 300)
   },
+  logLevel: process.env.NODE_ENV === 'development' ? 'debug' : 'warn',
   // logLevel: 'silent', // disable Managed Better Auth logging
-  // logLevel: 'debug',  // verbose proxy/upstream logging
 });

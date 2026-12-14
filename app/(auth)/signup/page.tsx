@@ -23,19 +23,20 @@ export default function SignupPage() {
     const email = form.get('email') as string;
     const password = form.get('password') as string;
 
-    const { error } = await authClient.signUp.email({ email, password, name });
-    setIsLoading(false);
-    if (error) {
-      setError(error.message || 'Failed to create account');
-      return;
-    }
-    // on success redirect (respect redirect query param)
     try {
+      const { error } = await authClient.signUp.email({ email, password, name });
+      if (error) {
+        setError(error.message || 'Failed to create account');
+        return;
+      }
+
       const params = new URLSearchParams(window.location.search)
       const redirect = params.get('redirect') || '/invoice'
       window.location.href = redirect
-    } catch (_) {
-      window.location.href = '/'
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Failed to create account');
+    } finally {
+      setIsLoading(false);
     }
   }
 
