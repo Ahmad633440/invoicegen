@@ -62,15 +62,18 @@ model Invoice {
     shipTo        String?
     notes         String?
     terms         String?
-    advance       Int           @default(0)
+    advance       Decimal       @default(0)
     taxPercent    Int           @default(0)
     discount      Int           @default(0)
     shipping      Int           @default(0)
     amountPaid    Int           @default(0)
     status        String        @default("draft")
     signatureUrl  String?
+    data          Json?
     items         InvoiceItem[]
     createdAt     DateTime      @default(now())
+
+    @@index([userId, createdAt])
 }
 
 model InvoiceItem {
@@ -78,7 +81,7 @@ model InvoiceItem {
     invoiceId   String
     invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
     description String
-    quantity    Int
+    quantity    Decimal
     rate        Decimal
     amount      Decimal
 }

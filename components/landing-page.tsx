@@ -4,7 +4,6 @@ import { ArrowRight, FileCheck, Sparkles, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { useRouter } from 'next/navigation'
-import { useCallback, useState } from 'react'
 import { authClient } from '@/lib/auth/client'
 
 const features = [
@@ -27,31 +26,8 @@ const features = [
 
 export function LandingPage() {
   const router = useRouter()
-  const [loading, setLoading] = useState(false)
-
-  const handleStart = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await authClient.getSession?.()
-      let session = null
-      if (res) {
-        if (typeof res === 'object' && 'data' in res) {
-          session = (res as any).data?.session ?? (res as any).data
-        } else if (typeof res === 'object' && 'session' in res) {
-          session = (res as any).session
-        }
-      }
-      if (session) {
-        router.push('/invoice')
-      } else {
-        router.push('/signin?redirect=/invoice')
-      }
-    } catch (e) {
-      router.push('/signin?redirect=/invoice')
-    } finally {
-      setLoading(false)
-    }
-  }, [router])
+  const { data: session, isPending } = authClient.useSession()
+  const isLoggedIn = Boolean(session?.user)
 
   return (
     <main className="relative overflow-hidden pb-20">
@@ -69,14 +45,16 @@ export function LandingPage() {
                 </p>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Button className="min-w-40" size="lg" onClick={handleStart} disabled={loading}>
-                  {loading ? 'Please wait…' : 'Start free now'}
+                <Button className="min-w-40" size="lg" onClick={() => router.push('/invoice')}>
+                  Start free now
                 </Button>
-                <Link href="/signup">
-                  <Button variant="secondary" size="lg" className="min-w-40">
-                    Sign up
-                  </Button>
-                </Link>
+                {!isPending && !isLoggedIn ? (
+                  <Link href="/signup">
+                    <Button variant="secondary" size="lg" className="min-w-40">
+                      Sign up
+                    </Button>
+                  </Link>
+                ) : null}
               </div>
             </div>
 
@@ -108,12 +86,14 @@ export function LandingPage() {
                 Keep every invoice consistent, from first contact to payment.
               </h2>
             </div>
-            <Link href="/signup">
-              <Button variant="default" size="lg">
-                Create account
-                <ArrowRight size={18} />
-              </Button>
-            </Link>
+            {!isPending && !isLoggedIn ? (
+              <Link href="/signup">
+                <Button variant="default" size="lg">
+                  Create account
+                  <ArrowRight size={18} />
+                </Button>
+              </Link>
+            ) : null}
           </div>
         </section>
       </div>
