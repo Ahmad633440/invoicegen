@@ -22,18 +22,20 @@ export default function LoginPage() {
     const email = form.get('email') as string;
     const password = form.get('password') as string;
 
-    const { error } = await authClient.signIn.email({ email, password });
-    setIsLoading(false);
-    if (error) {
-      setError(error.message || 'Failed to sign in. Try again');
-      return;
-    }
     try {
+      const { error } = await authClient.signIn.email({ email, password });
+      if (error) {
+        setError(error.message || 'Failed to sign in. Try again');
+        return;
+      }
+
       const params = new URLSearchParams(window.location.search)
       const redirect = params.get('redirect') || '/invoice'
       window.location.href = redirect
-    } catch (_) {
-      window.location.href = '/'
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Failed to sign in. Try again');
+    } finally {
+      setIsLoading(false);
     }
   }
   return (
