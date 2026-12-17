@@ -29,7 +29,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[color:var(--border)] bg-[color:var(--background)]/95 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 sm:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-4 sm:px-8">
         <Link href="/" className="flex items-center gap-3">
           <div className="grid h-11 w-11 place-items-center rounded-2xl bg-[color:var(--primary)] text-[color:var(--primary-foreground)] shadow-lg shadow-[color:var(--primary)]/20">
             <FileText size={20} />

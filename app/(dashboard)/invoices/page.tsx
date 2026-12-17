@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card'
 import { getCurrentUserRecord } from '@/lib/auth/current-user'
 import { db } from '@/lib/db'
 import { invoiceRecordToData } from '@/lib/invoices/data'
+import { formatInvoiceMoney } from '@/lib/invoices/format'
 
 export const dynamic = 'force-dynamic'
 
@@ -95,7 +96,7 @@ export default async function InvoiceHistoryPage() {
                     <div className="col-span-2">
                       <dt className="text-[color:var(--muted-foreground)]">Balance due</dt>
                       <dd className="mt-1 font-semibold">
-                        {data.currency} {data.balanceDue.toFixed(2)}
+                        {formatInvoiceMoney(data.balanceDue)}
                       </dd>
                     </div>
                   </dl>

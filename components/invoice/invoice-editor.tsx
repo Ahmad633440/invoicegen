@@ -14,6 +14,11 @@ import {
   invoiceDataFingerprint,
   normalizeInvoiceData,
 } from '@/lib/invoices/data'
+import {
+  formatInvoiceMoney,
+  formatInvoiceValue,
+  roundInvoiceValue,
+} from '@/lib/invoices/format'
 
 type LineItem = {
   id: string
@@ -48,12 +53,16 @@ const InvoicePage = ({ initialData }: Props) => {
   const [lineItems, setLineItems] = useState<LineItem[]>(
     initialData?.items.map(item => ({
       ...item,
+      quantity: roundInvoiceValue(item.quantity),
+      rate: roundInvoiceValue(item.rate),
       id: crypto.randomUUID(),
     })) ?? [{ ...DEFAULT_ITEM, id: crypto.randomUUID() }],
   )
   const [logoPreview, setLogoPreview] = useState<string | null>(initialData?.logo ?? null)
   const [logoError, setLogoError] = useState<string | null>(null)
-  const [advance, setAdvance] = useState(initialData?.advance ?? 0)
+  const [advance, setAdvance] = useState(
+    roundInvoiceValue(initialData?.advance ?? 0),
+  )
   const [isSaving, setIsSaving] = useState(false)
   const [saveNotice, setSaveNotice] = useState<{
     message: string
@@ -61,18 +70,40 @@ const InvoicePage = ({ initialData }: Props) => {
     invoiceId?: string
   } | null>(null)
 
-  const subtotal = useMemo(
-    () => lineItems.reduce((sum, item) => sum + item.quantity * item.rate, 0),
+  const invoiceItems = useMemo(
+    () =>
+      lineItems.map(item => {
+        const quantity = roundInvoiceValue(item.quantity)
+        const rate = roundInvoiceValue(item.rate)
+
+        return {
+          description: item.description || 'Item',
+          quantity,
+          rate,
+          amount: roundInvoiceValue(quantity * rate),
+        }
+      }),
     [lineItems],
   )
 
-  const balanceDue = Math.max(
-    subtotal +
-      (initialData?.tax ?? 0) +
-      (initialData?.shipping ?? 0) -
-      (initialData?.discount ?? 0) -
-      advance,
-    0,
+  const subtotal = useMemo(
+    () =>
+      roundInvoiceValue(
+        invoiceItems.reduce((sum, item) => sum + item.amount, 0),
+      ),
+    [invoiceItems],
+  )
+
+  const roundedAdvance = roundInvoiceValue(advance)
+  const balanceDue = roundInvoiceValue(
+    Math.max(
+      subtotal +
+        roundInvoiceValue(initialData?.tax ?? 0) +
+        roundInvoiceValue(initialData?.shipping ?? 0) -
+        roundInvoiceValue(initialData?.discount ?? 0) -
+        roundedAdvance,
+      0,
+    ),
   )
 
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -90,18 +121,13 @@ const InvoicePage = ({ initialData }: Props) => {
     shipTo,
     notes,
     terms,
-    currency: initialData?.currency ?? 'PKR',
-    tax: initialData?.tax,
-    discount: initialData?.discount,
-    shipping: initialData?.shipping,
-    items: lineItems.map(item => ({
-      description: item.description || 'Item',
-      quantity: item.quantity,
-      rate: item.rate,
-      amount: item.quantity * item.rate,
-    })),
+    currency: 'PKR',
+    tax: roundInvoiceValue(initialData?.tax ?? 0),
+    discount: roundInvoiceValue(initialData?.discount ?? 0),
+    shipping: roundInvoiceValue(initialData?.shipping ?? 0),
+    items: invoiceItems,
     subtotal,
-    advance,
+    advance: roundedAdvance,
     balanceDue,
   }), [
     initialData,
@@ -117,9 +143,9 @@ const InvoicePage = ({ initialData }: Props) => {
     notes,
     terms,
     subtotal,
-    advance,
+    roundedAdvance,
     balanceDue,
-    lineItems,
+    invoiceItems,
     logoPreview,
   ])
   const lastSavedFingerprint = useRef(invoiceDataFingerprint(initialData))
@@ -207,10 +233,10 @@ const InvoicePage = ({ initialData }: Props) => {
   return (
     <div className="min-h-screen bg-[color:var(--background)] text-[color:var(--foreground)]">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-6 py-8 sm:px-8">
+      <main className="mx-auto w-full max-w-7xl px-3 py-6 sm:px-8 sm:py-8">
         <div className="space-y-6">
           {initialData ? (
-            <Card className="flex flex-col gap-2 border-[color:var(--border)] p-5 sm:flex-row sm:items-center sm:justify-between">
+            <Card className="flex flex-col gap-2 border-[color:var(--border)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <p className="text-sm text-[color:var(--muted-foreground)]">
                 You are editing a copy. The saved original stays unchanged; any changes you generate are saved as a new invoice.
               </p>
@@ -222,11 +248,11 @@ const InvoicePage = ({ initialData }: Props) => {
               </Link>
             </Card>
           ) : null}
-          <Card className="border-[color:var(--border)] p-6">
+          <Card className="border-[color:var(--border)] p-4 sm:p-6">
             <div className="grid gap-6 lg:grid-cols-[1.4fr_0.6fr] lg:items-end">
               <div className="space-y-3">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <Label htmlFor="invoiceTitle">Invoice heading</Label>
                     <Input
                       id="invoiceTitle"
@@ -235,7 +261,7 @@ const InvoicePage = ({ initialData }: Props) => {
                       placeholder="Invoice"
                     />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <Label htmlFor="invoiceNumber">Invoice no.</Label>
                     <Input
                       id="invoiceNumber"
@@ -257,7 +283,7 @@ const InvoicePage = ({ initialData }: Props) => {
               </div>
 
               <div className="space-y-3 rounded-3xl border border-[color:var(--border)] bg-[color:var(--card)] p-4">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <Label htmlFor="logoUpload">Logo</Label>
                     <p className="text-sm text-[color:var(--muted-foreground)]">Upload PNG/JPG, max 700KB</p>
@@ -267,7 +293,7 @@ const InvoicePage = ({ initialData }: Props) => {
                     type="file"
                     accept="image/*"
                     onChange={handleFileChange}
-                    className="w-full max-w-[220px] cursor-pointer rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2 text-sm text-[color:var(--foreground)] shadow-sm transition hover:border-[color:var(--ring)]"
+                    className="w-full min-w-0 cursor-pointer rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2 text-sm text-[color:var(--foreground)] shadow-sm transition hover:border-[color:var(--ring)] sm:max-w-[220px]"
                   />
                 </div>
                 <div className="mt-2 min-h-[96px] overflow-hidden rounded-3xl border border-dashed border-[color:var(--border)] bg-[color:var(--card)] p-3 text-center">
@@ -282,7 +308,7 @@ const InvoicePage = ({ initialData }: Props) => {
             </div>
           </Card>
 
-          <Card className="border-[color:var(--border)] p-6">
+          <Card className="border-[color:var(--border)] p-4 sm:p-6">
             <div className="grid gap-6 lg:grid-cols-2">
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -320,7 +346,7 @@ const InvoicePage = ({ initialData }: Props) => {
                     value={billTo}
                     onChange={event => setBillTo(event.target.value)}
                     rows={5}
-                    className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2 text-sm text-[color:var(--foreground)] shadow-sm transition focus:border-[color:var(--ring)] focus:ring-2 focus:ring-[color:var(--ring)]/10"
+                    className="w-full min-w-0 max-w-full resize-y rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2 text-sm [overflow-wrap:anywhere] shadow-sm transition focus:border-[color:var(--ring)] focus:ring-2 focus:ring-[color:var(--ring)]/10"
                     placeholder="Client name, address, email"
                   />
                 </div>
@@ -331,7 +357,7 @@ const InvoicePage = ({ initialData }: Props) => {
                     value={shipTo}
                     onChange={event => setShipTo(event.target.value)}
                     rows={5}
-                    className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2 text-sm text-[color:var(--foreground)] shadow-sm transition focus:border-[color:var(--ring)] focus:ring-2 focus:ring-[color:var(--ring)]/10"
+                    className="w-full min-w-0 max-w-full resize-y rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2 text-sm [overflow-wrap:anywhere] shadow-sm transition focus:border-[color:var(--ring)] focus:ring-2 focus:ring-[color:var(--ring)]/10"
                     placeholder="Shipping address or contact"
                   />
                 </div>
@@ -339,7 +365,7 @@ const InvoicePage = ({ initialData }: Props) => {
             </div>
           </Card>
 
-          <Card className="border-[color:var(--border)] p-6">
+          <Card className="border-[color:var(--border)] p-4 sm:p-6">
             <div className="flex items-center justify-between gap-4 border-b border-[color:var(--border)] pb-4">
               <div>
                 <h2 className="text-lg font-semibold">Items</h2>
@@ -350,7 +376,7 @@ const InvoicePage = ({ initialData }: Props) => {
               </Button>
             </div>
             <div className="mt-6 overflow-hidden rounded-3xl border border-[color:var(--border)] bg-[color:var(--card)]">
-              <div className="grid grid-cols-[3fr_1fr_1fr_1fr_auto] gap-4 border-b border-[color:var(--border)] px-4 py-3 text-sm font-medium uppercase tracking-[0.12em] text-[color:var(--muted-foreground)]">
+              <div className="hidden grid-cols-[3fr_1fr_1fr_1fr_auto] gap-4 border-b border-[color:var(--border)] px-4 py-3 text-sm font-medium uppercase tracking-[0.12em] text-[color:var(--muted-foreground)] md:grid">
                 <div>Item</div>
                 <div>Quantity</div>
                 <div>Rate</div>
@@ -359,35 +385,57 @@ const InvoicePage = ({ initialData }: Props) => {
               </div>
               <div className="space-y-3 p-4">
                 {lineItems.map((item, index) => (
-                  <div key={item.id} className="grid grid-cols-[3fr_1fr_1fr_1fr_auto] items-center gap-4 rounded-3xl  bg-[color:var(--card)] p-4 shadow-sm">
-                    <div>
+                  <div key={item.id} className="grid min-w-0 grid-cols-2 items-end gap-3 rounded-3xl bg-[color:var(--card)] p-3 shadow-sm md:grid-cols-[3fr_1fr_1fr_1fr_auto] md:gap-4 md:p-4">
+                    <div className="col-span-2 min-w-0 md:col-span-1">
+                      <Label htmlFor={`description-${item.id}`} className="mb-1 block text-xs text-[color:var(--muted-foreground)] md:hidden">
+                        Item
+                      </Label>
                       <Input
+                        id={`description-${item.id}`}
                         value={item.description}
                         onChange={event => updateLineItem(item.id, { description: event.target.value })}
                         placeholder={`Description ${index + 1}`}
                       />
                     </div>
-                    <div>
+                    <div className="min-w-0">
+                      <Label htmlFor={`quantity-${item.id}`} className="mb-1 block text-xs text-[color:var(--muted-foreground)] md:hidden">
+                        Quantity
+                      </Label>
                       <Input
+                        id={`quantity-${item.id}`}
                         type="number"
                         min={1}
+                        step={0.1}
                         value={item.quantity}
                         onChange={event => updateLineItem(item.id, { quantity: Number(event.target.value) || 1 })}
+                        onBlur={event => updateLineItem(item.id, { quantity: roundInvoiceValue(Number(event.target.value) || 1) })}
                       />
                     </div>
-                    <div>
+                    <div className="min-w-0">
+                      <Label htmlFor={`rate-${item.id}`} className="mb-1 block text-xs text-[color:var(--muted-foreground)] md:hidden">
+                        Rate
+                      </Label>
                       <Input
+                        id={`rate-${item.id}`}
                         type="number"
                         min={0}
-                        step={0.01}
+                        step={0.1}
                         value={item.rate}
                         onChange={event => updateLineItem(item.id, { rate: Number(event.target.value) || 0 })}
+                        onBlur={event => updateLineItem(item.id, { rate: roundInvoiceValue(Number(event.target.value) || 0) })}
                       />
                     </div>
-                    <div>
-                      <Input value={(item.quantity * item.rate).toFixed(2)} readOnly />
+                    <div className="col-span-2 min-w-0 md:col-span-1">
+                      <Label htmlFor={`amount-${item.id}`} className="mb-1 block text-xs text-[color:var(--muted-foreground)] md:hidden">
+                        Amount (PKR)
+                      </Label>
+                      <Input
+                        id={`amount-${item.id}`}
+                        value={formatInvoiceValue(invoiceItems[index].amount)}
+                        readOnly
+                      />
                     </div>
-                    <div>
+                    <div className="col-span-2 flex justify-end md:col-span-1 md:block">
                       {lineItems.length > 1 ? (
                         <Button type="button" variant="destructive" onClick={() => removeLineItem(item.id)}>
                           ×
@@ -400,7 +448,7 @@ const InvoicePage = ({ initialData }: Props) => {
             </div>
           </Card>
 
-          <Card className="border-[color:var(--border)] p-6">
+          <Card className="border-[color:var(--border)] p-4 sm:p-6">
             <div className="grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
               <div className="space-y-4">
                 <div>
@@ -410,7 +458,7 @@ const InvoicePage = ({ initialData }: Props) => {
                     value={notes}
                     onChange={event => setNotes(event.target.value)}
                     rows={5}
-                    className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2 text-sm text-[color:var(--foreground)] shadow-sm transition focus:border-[color:var(--ring)] focus:ring-2 focus:ring-[color:var(--ring)]/10"
+                    className="w-full min-w-0 max-w-full resize-y rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2 text-sm [overflow-wrap:anywhere] shadow-sm transition focus:border-[color:var(--ring)] focus:ring-2 focus:ring-[color:var(--ring)]/10"
                     placeholder="Add any notes for the invoice here"
                   />
                 </div>
@@ -421,35 +469,37 @@ const InvoicePage = ({ initialData }: Props) => {
                     value={terms}
                     onChange={event => setTerms(event.target.value)}
                     rows={5}
-                    className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2 text-sm text-[color:var(--foreground)] shadow-sm transition focus:border-[color:var(--ring)] focus:ring-2 focus:ring-[color:var(--ring)]/10"
+                    className="w-full min-w-0 max-w-full resize-y rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2 text-sm [overflow-wrap:anywhere] shadow-sm transition focus:border-[color:var(--ring)] focus:ring-2 focus:ring-[color:var(--ring)]/10"
                     placeholder="Payment terms, delivery terms, or special conditions"
                   />
                 </div>
               </div>
-              <div className="rounded-3xl border border-[color:var(--border)] bg-[color:var(--card)] p-5">
+              <div className="min-w-0 rounded-3xl border border-[color:var(--border)] bg-[color:var(--card)] p-4 sm:p-5">
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between text-sm text-[color:var(--muted-foreground)]">
+                  <div className="flex items-center justify-between gap-3 text-sm text-[color:var(--muted-foreground)]">
                     <span>Subtotal</span>
-                    <span>PKR {subtotal.toFixed(2)}</span>
+                    <span className="min-w-0 break-all text-right">{formatInvoiceMoney(subtotal)}</span>
                   </div>
-                  <div className="flex items-center justify-between text-sm text-[color:var(--muted-foreground)]">
+                  <div className="flex flex-col gap-2 text-sm text-[color:var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
                     <Label htmlFor="advance">Advance</Label>
                     <Input
                       id="advance"
                       type="number"
                       min={0}
+                      step={0.1}
                       value={advance}
                       onChange={event => setAdvance(Number(event.target.value))}
-                      className="max-w-[140px]"
+                      onBlur={event => setAdvance(roundInvoiceValue(Number(event.target.value) || 0))}
+                      className="w-full sm:max-w-[140px]"
                     />
                   </div>
-                  <div className="flex items-center justify-between border-t border-[color:var(--border)] pt-4 text-base font-semibold">
+                  <div className="flex items-center justify-between gap-3 border-t border-[color:var(--border)] pt-4 text-base font-semibold">
                     <span>Balance</span>
-                    <span>PKR {balanceDue.toFixed(2)}</span>
+                    <span className="min-w-0 break-all text-right">{formatInvoiceMoney(balanceDue)}</span>
                   </div>
-                  <div className="flex items-center justify-between text-sm text-[color:var(--muted-foreground)]">
+                  <div className="flex items-center justify-between gap-3 text-sm text-[color:var(--muted-foreground)]">
                     <span>Balance Due</span>
-                    <span>PKR {balanceDue.toFixed(2)}</span>
+                    <span className="min-w-0 break-all text-right">{formatInvoiceMoney(balanceDue)}</span>
                   </div>
                   <Button type="button" className="w-full" onClick={handleProceed} disabled={isSaving}>
                     {isSaving ? 'Saving…' : 'Proceed'}
