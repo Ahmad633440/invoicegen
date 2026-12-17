@@ -1,4 +1,5 @@
 import type { InvoiceData } from '@/lib/pdf/invoice-template'
+import { roundInvoiceValue } from '@/lib/invoices/format'
 
 export type NormalizedInvoiceData = {
   invoiceTitle: string
@@ -33,7 +34,9 @@ function readString(value: unknown): string | null {
 
 function readAmount(value: unknown, fallback = 0): number | null {
   if (value === undefined) return fallback
-  return typeof value === 'number' && Number.isFinite(value) ? value : null
+  return typeof value === 'number' && Number.isFinite(value)
+    ? roundInvoiceValue(value)
+    : null
 }
 
 function validDate(value: string): boolean {
@@ -59,7 +62,6 @@ export function normalizeInvoiceData(value: unknown): NormalizedInvoiceData | nu
   const shipTo = readString(value.shipTo)
   const notes = readString(value.notes)
   const terms = readString(value.terms)
-  const currency = readString(value.currency)
 
   if (
     invoiceTitle === null ||
@@ -73,7 +75,6 @@ export function normalizeInvoiceData(value: unknown): NormalizedInvoiceData | nu
     shipTo === null ||
     notes === null ||
     terms === null ||
-    currency === null ||
     !validDate(date) ||
     !validDate(dueDate)
   ) {
@@ -107,7 +108,7 @@ export function normalizeInvoiceData(value: unknown): NormalizedInvoiceData | nu
       return null
     }
 
-    const amount = quantity * rate
+    const amount = roundInvoiceValue(quantity * rate)
     if (!Number.isFinite(amount)) return null
 
     items.push({
@@ -138,8 +139,12 @@ export function normalizeInvoiceData(value: unknown): NormalizedInvoiceData | nu
     return null
   }
 
-  const subtotal = items.reduce((total, item) => total + item.amount, 0)
-  const balanceDue = Math.max(subtotal + tax + shipping - discount - advance, 0)
+  const subtotal = roundInvoiceValue(
+    items.reduce((total, item) => total + item.amount, 0),
+  )
+  const balanceDue = roundInvoiceValue(
+    Math.max(subtotal + tax + shipping - discount - advance, 0),
+  )
   if (!Number.isFinite(subtotal) || !Number.isFinite(balanceDue)) return null
 
   return {
@@ -162,7 +167,7 @@ export function normalizeInvoiceData(value: unknown): NormalizedInvoiceData | nu
     balanceDue,
     notes,
     terms,
-    currency: currency || 'PKR',
+    currency: 'PKR',
   }
 }
 

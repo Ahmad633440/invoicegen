@@ -5,6 +5,10 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { PDFViewer, pdf } from '@react-pdf/renderer'
 import { InvoicePDF, type InvoiceData } from '@/lib/pdf/invoice-template'
+import {
+  formatInvoiceMoney,
+  formatInvoiceValue,
+} from '@/lib/invoices/format'
 
 type Props = {
   open: boolean
@@ -159,7 +163,7 @@ export default function InvoicePreview({ open, onClose, data, saveNotice }: Prop
               <div className="h-10 w-16 shrink-0 rounded border border-dashed border-slate-300" />
             )}
             <div className="min-w-0 text-right">
-              <h3 className="break-words text-sm font-semibold uppercase">
+              <h3 className="break-all text-sm font-semibold uppercase">
                 {data.invoiceTitle || 'Invoice'}
               </h3>
               <p className="break-all text-xs text-slate-500">
@@ -172,12 +176,12 @@ export default function InvoicePreview({ open, onClose, data, saveNotice }: Prop
             <div className="min-w-0 space-y-2">
               <div>
                 <p className="font-medium uppercase text-slate-500">Bill to</p>
-                <p className="break-words">{data.billTo || data.formFor || '—'}</p>
+                <p className="break-all">{data.billTo || data.formFor || '—'}</p>
               </div>
               {data.shipTo ? (
                 <div>
                   <p className="font-medium uppercase text-slate-500">Ship to</p>
-                  <p className="break-words">{data.shipTo}</p>
+                  <p className="break-all">{data.shipTo}</p>
                 </div>
               ) : null}
             </div>
@@ -202,7 +206,7 @@ export default function InvoicePreview({ open, onClose, data, saveNotice }: Prop
           </div>
 
           {data.formFor ? (
-            <p className="break-words text-xs text-slate-600">For: {data.formFor}</p>
+            <p className="break-all text-xs text-slate-600">For: {data.formFor}</p>
           ) : null}
 
           <div className="min-w-0 text-xs">
@@ -216,15 +220,15 @@ export default function InvoicePreview({ open, onClose, data, saveNotice }: Prop
                 className="min-w-0 border-b border-slate-200 px-2 py-2"
               >
                 <div className="flex min-w-0 items-start justify-between gap-2">
-                  <span className="min-w-0 flex-1 break-words">
+                  <span className="min-w-0 flex-1 break-all">
                     {item.description || 'Item'}
                   </span>
                   <span className="max-w-[45%] shrink-0 break-all text-right">
-                    {data.currency || 'PKR'} {item.amount.toFixed(2)}
+                    {formatInvoiceMoney(item.amount)}
                   </span>
                 </div>
-                <p className="mt-1 break-words text-[10px] text-slate-500">
-                  Qty: {item.quantity} · Rate: {data.currency || 'PKR'} {item.rate.toFixed(2)}
+                <p className="mt-1 break-all text-[10px] text-slate-500">
+                  Qty: {formatInvoiceValue(item.quantity)} · Rate: {formatInvoiceMoney(item.rate)}
                 </p>
               </div>
             ))}
@@ -233,48 +237,48 @@ export default function InvoicePreview({ open, onClose, data, saveNotice }: Prop
           <div className="ml-auto w-full max-w-52 space-y-1.5 text-xs">
             <div className="flex min-w-0 justify-between gap-2">
               <span className="text-slate-500">Subtotal</span>
-              <span className="break-all text-right">{data.currency || 'PKR'} {data.subtotal.toFixed(2)}</span>
+              <span className="break-all text-right">{formatInvoiceMoney(data.subtotal)}</span>
             </div>
             {data.discount ? (
               <div className="flex min-w-0 justify-between gap-2">
                 <span className="text-slate-500">Discount</span>
-                <span className="break-all text-right">-{data.currency || 'PKR'} {data.discount.toFixed(2)}</span>
+                <span className="break-all text-right">-{formatInvoiceMoney(data.discount)}</span>
               </div>
             ) : null}
             {data.tax ? (
               <div className="flex min-w-0 justify-between gap-2">
                 <span className="text-slate-500">Tax</span>
-                <span className="break-all text-right">{data.currency || 'PKR'} {data.tax.toFixed(2)}</span>
+                <span className="break-all text-right">{formatInvoiceMoney(data.tax)}</span>
               </div>
             ) : null}
             {data.shipping ? (
               <div className="flex min-w-0 justify-between gap-2">
                 <span className="text-slate-500">Shipping</span>
-                <span className="break-all text-right">{data.currency || 'PKR'} {data.shipping.toFixed(2)}</span>
+                <span className="break-all text-right">{formatInvoiceMoney(data.shipping)}</span>
               </div>
             ) : null}
             <div className="flex min-w-0 justify-between gap-2">
               <span className="text-slate-500">Advance paid</span>
-              <span className="break-all text-right">-{data.currency || 'PKR'} {(data.advance || 0).toFixed(2)}</span>
+              <span className="break-all text-right">-{formatInvoiceMoney(data.advance || 0)}</span>
             </div>
             <div className="flex min-w-0 justify-between gap-2 border-t border-slate-300 pt-2 font-semibold">
               <span>Balance due</span>
-              <span className="break-all text-right">{data.currency || 'PKR'} {data.balanceDue.toFixed(2)}</span>
+              <span className="break-all text-right">{formatInvoiceMoney(data.balanceDue)}</span>
             </div>
           </div>
 
           {data.notes || data.terms ? (
-            <div className="grid min-w-0 grid-cols-2 gap-3 border-t border-slate-200 pt-3 text-xs">
+            <div className="grid min-w-0 grid-cols-1 gap-3 border-t border-slate-200 pt-3 text-xs sm:grid-cols-2">
               {data.notes ? (
                 <div className="min-w-0">
                   <p className="font-medium uppercase text-slate-500">Notes</p>
-                  <p className="break-words">{data.notes}</p>
+                  <p className="break-all">{data.notes}</p>
                 </div>
               ) : null}
               {data.terms ? (
                 <div className="min-w-0">
                   <p className="font-medium uppercase text-slate-500">Terms</p>
-                  <p className="break-words">{data.terms}</p>
+                  <p className="break-all">{data.terms}</p>
                 </div>
               ) : null}
             </div>

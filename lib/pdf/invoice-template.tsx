@@ -6,6 +6,15 @@ import {
   StyleSheet,
   Image,
 } from "@react-pdf/renderer";
+import {
+  formatInvoiceMoney,
+  formatInvoiceValue,
+} from "@/lib/invoices/format";
+
+function breakLongWords(word: string) {
+  if (word.length <= 24) return [word];
+  return word.match(/.{1,16}/g) ?? [word];
+}
 
 const styles = StyleSheet.create({
   page: {
@@ -30,7 +39,7 @@ const styles = StyleSheet.create({
     borderStyle: "dashed",
     borderColor: "#cbd5e1",
   },
-  titleBlock: { alignItems: "flex-end" },
+  titleBlock: { flex: 1, minWidth: 0, alignItems: "flex-end" },
   invoiceTitle: {
     fontSize: 22,
     fontWeight: "bold",
@@ -45,8 +54,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "flex-end",
     marginBottom: 20,
+    flexWrap: "wrap",
   },
-  metaCol: { marginLeft: 24, minWidth: 90 },
+  metaCol: { marginLeft: 24, marginBottom: 8, minWidth: 90, maxWidth: "48%" },
   metaLabel: {
     fontSize: 8,
     color: "#94a3b8",
@@ -200,7 +210,7 @@ export type InvoiceData = {
   items: InvoiceLineItem[];
 
   // Totals
-  currency?: string;          // e.g. "PKR", "$"
+  currency?: string;
   subtotal: number;
   tax?: number;
   discount?: number;
@@ -214,13 +224,11 @@ export type InvoiceData = {
   signature?: string;         // image data URL
 };
 
-function money(currency: string, value: number) {
-  return `${currency} ${value.toFixed(2)}`;
+function money(value: number) {
+  return formatInvoiceMoney(value);
 }
 
 export function InvoicePDF({ data }: { data: InvoiceData }) {
-  const currency = data.currency || "PKR";
-
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -232,8 +240,10 @@ export function InvoicePDF({ data }: { data: InvoiceData }) {
             <View style={styles.logoPlaceholder} />
           )}
           <View style={styles.titleBlock}>
-            <Text style={styles.invoiceTitle}>{data.invoiceTitle || "Invoice"}</Text>
-            <Text style={styles.invoiceNumber}>
+            <Text style={styles.invoiceTitle} hyphenationCallback={breakLongWords}>
+              {data.invoiceTitle || "Invoice"}
+            </Text>
+            <Text style={styles.invoiceNumber} hyphenationCallback={breakLongWords}>
               {data.invoiceNumber ? `#${data.invoiceNumber}` : ""}
             </Text>
           </View>
@@ -243,24 +253,24 @@ export function InvoicePDF({ data }: { data: InvoiceData }) {
         <View style={styles.metaGrid}>
           <View style={styles.metaCol}>
             <Text style={styles.metaLabel}>Date</Text>
-            <Text style={styles.metaValue}>{data.date || "-"}</Text>
+            <Text style={styles.metaValue} hyphenationCallback={breakLongWords}>{data.date || "-"}</Text>
           </View>
           {data.dueDate ? (
             <View style={styles.metaCol}>
               <Text style={styles.metaLabel}>Due Date</Text>
-              <Text style={styles.metaValue}>{data.dueDate}</Text>
+              <Text style={styles.metaValue} hyphenationCallback={breakLongWords}>{data.dueDate}</Text>
             </View>
           ) : null}
           {data.paymentTerms ? (
             <View style={styles.metaCol}>
               <Text style={styles.metaLabel}>Payment Terms</Text>
-              <Text style={styles.metaValue}>{data.paymentTerms}</Text>
+              <Text style={styles.metaValue} hyphenationCallback={breakLongWords}>{data.paymentTerms}</Text>
             </View>
           ) : null}
           {data.poNumber ? (
             <View style={styles.metaCol}>
               <Text style={styles.metaLabel}>PO Number</Text>
-              <Text style={styles.metaValue}>{data.poNumber}</Text>
+              <Text style={styles.metaValue} hyphenationCallback={breakLongWords}>{data.poNumber}</Text>
             </View>
           ) : null}
         </View>
@@ -269,18 +279,18 @@ export function InvoicePDF({ data }: { data: InvoiceData }) {
         <View style={styles.partiesRow}>
           <View style={styles.partyBlock}>
             <Text style={styles.partyLabel}>Bill To</Text>
-            <Text style={styles.partyValue}>{data.billTo || "-"}</Text>
+            <Text style={styles.partyValue} hyphenationCallback={breakLongWords}>{data.billTo || "-"}</Text>
           </View>
           {data.shipTo ? (
             <View style={styles.partyBlock}>
               <Text style={styles.partyLabel}>Ship To</Text>
-              <Text style={styles.partyValue}>{data.shipTo}</Text>
+              <Text style={styles.partyValue} hyphenationCallback={breakLongWords}>{data.shipTo}</Text>
             </View>
           ) : null}
         </View>
 
         {data.formFor ? (
-          <Text style={styles.forLine}>For: {data.formFor}</Text>
+          <Text style={styles.forLine} hyphenationCallback={breakLongWords}>For: {data.formFor}</Text>
         ) : null}
 
         {/* Items table */}
@@ -296,10 +306,10 @@ export function InvoicePDF({ data }: { data: InvoiceData }) {
               style={[styles.tableRow, ...(i % 2 === 1 ? [styles.tableRowAlt] : [])]}
               key={i}
             >
-              <Text style={styles.colDesc}>{item.description}</Text>
-              <Text style={styles.colQty}>{item.quantity}</Text>
-              <Text style={styles.colRate}>{money(currency, item.rate)}</Text>
-              <Text style={styles.colAmount}>{money(currency, item.amount)}</Text>
+              <Text style={styles.colDesc} hyphenationCallback={breakLongWords}>{item.description}</Text>
+              <Text style={styles.colQty}>{formatInvoiceValue(item.quantity)}</Text>
+              <Text style={styles.colRate}>{money(item.rate)}</Text>
+              <Text style={styles.colAmount}>{money(item.amount)}</Text>
             </View>
           ))}
         </View>
@@ -309,36 +319,36 @@ export function InvoicePDF({ data }: { data: InvoiceData }) {
           <View style={styles.summaryBox}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Subtotal</Text>
-              <Text style={styles.summaryValue}>{money(currency, data.subtotal)}</Text>
+              <Text style={styles.summaryValue}>{money(data.subtotal)}</Text>
             </View>
             {data.discount ? (
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Discount</Text>
-                <Text style={styles.summaryValue}>-{money(currency, data.discount)}</Text>
+                <Text style={styles.summaryValue}>-{money(data.discount)}</Text>
               </View>
             ) : null}
             {data.tax ? (
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Tax</Text>
-                <Text style={styles.summaryValue}>{money(currency, data.tax)}</Text>
+                <Text style={styles.summaryValue}>{money(data.tax)}</Text>
               </View>
             ) : null}
             {data.shipping ? (
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Shipping</Text>
-                <Text style={styles.summaryValue}>{money(currency, data.shipping)}</Text>
+                <Text style={styles.summaryValue}>{money(data.shipping)}</Text>
               </View>
             ) : null}
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Advance Paid</Text>
-              <Text style={styles.summaryValue}>-{money(currency, data.advance || 0)}</Text>
+              <Text style={styles.summaryValue}>-{money(data.advance || 0)}</Text>
             </View>
 
             <View style={styles.summaryDivider} />
 
             <View style={styles.balanceRow}>
               <Text style={styles.balanceLabel}>Balance Due</Text>
-              <Text style={styles.balanceValue}>{money(currency, data.balanceDue)}</Text>
+              <Text style={styles.balanceValue}>{money(data.balanceDue)}</Text>
             </View>
           </View>
         </View>
@@ -349,13 +359,13 @@ export function InvoicePDF({ data }: { data: InvoiceData }) {
             {data.notes ? (
               <View style={styles.notesBlock}>
                 <Text style={styles.notesLabel}>Notes</Text>
-                <Text style={styles.notesText}>{data.notes}</Text>
+                <Text style={styles.notesText} hyphenationCallback={breakLongWords}>{data.notes}</Text>
               </View>
             ) : <View style={styles.notesBlock} />}
             {data.terms ? (
               <View style={styles.notesBlock}>
                 <Text style={styles.notesLabel}>Terms</Text>
-                <Text style={styles.notesText}>{data.terms}</Text>
+                <Text style={styles.notesText} hyphenationCallback={breakLongWords}>{data.terms}</Text>
               </View>
             ) : null}
           </View>
