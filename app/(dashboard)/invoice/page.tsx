@@ -30,8 +30,7 @@ export default async function InvoicePage() {
           <Card className="w-full space-y-5 border-[color:var(--border)] p-8 text-center">
             <h1 className="text-2xl font-semibold">Enjoying Invoice Gen?</h1>
             <p className="text-[color:var(--muted-foreground)]">
-              You’ve used your 3 free invoices. Sign in or create an account to
-              keep using the invoice generator.
+              Sign in or create an account to continue using the invoice generator.
             </p>
             <div className="flex flex-col justify-center gap-3 sm:flex-row">
               <Link
