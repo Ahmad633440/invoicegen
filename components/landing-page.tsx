@@ -38,7 +38,7 @@ export function LandingPage() {
             <div className="space-y-8">
               <div className="space-y-6">
                 <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                  Build thoughtful invoices faster, without design overhead.
+                  Build clean invoices faster, without design overhead.
                 </h1>
                 <p className="max-w-2xl text-base leading-8 text-foreground/75 sm:text-lg">
                   Fill in your client details, items, and due dates. Invoice Gen creates a modern PDF invoice instantly so you can stay focused on billing, not layout.
