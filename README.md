@@ -1,10 +1,10 @@
-# Invoice Gen
+# Invoice Gen 🚀
 
 Invoice Gen is a modern invoice builder for creating, previewing, saving, and downloading professional PDF invoices. It combines a responsive Next.js interface with Neon Managed Authentication and a PostgreSQL database backed by Prisma.
 
 **Live application:** [https://invoicegen-eight-pi.vercel.app](https://invoicegen-eight-pi.vercel.app)
 
-## Features
+## Features ✨
 
 - Create invoices with invoice numbers, dates, payment terms, billing details, and shipping details
 - Add and remove multiple line items with quantities and rates
@@ -18,7 +18,7 @@ Invoice Gen is a modern invoice builder for creating, previewing, saving, and do
 - Use light and dark themes
 - Generate three invoices without authentication before prompting the user to sign in
 
-## Tech Stack
+## Tech Stack 🛠️
 
 | Area | Technology |
 | --- | --- |
@@ -31,7 +31,7 @@ Invoice Gen is a modern invoice builder for creating, previewing, saving, and do
 | PDF generation | `@react-pdf/renderer` |
 | Deployment | Vercel |
 
-## How It Works
+## How It Works ⚙️
 
 1. Start from `/invoice` or use **Start free now**.
 2. Enter the invoice heading, number, client details, dates, line items, notes, and terms.
@@ -123,7 +123,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `/invoices/[id]/edit` | Open a saved invoice as a copy |
 | `/api/auth/[...path]` | Neon Managed Better Auth API |
 
-## Project Structure
+## Project Structure 📖
 
 ```text
 app/
